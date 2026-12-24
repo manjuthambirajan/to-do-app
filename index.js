@@ -6,7 +6,7 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 
-const Todo = require('./Todo');
+const Todo = require('./todo');
 const User = require('./users');
 const auth = require('./auth');
 const { todoSchema } = require('./schema');
