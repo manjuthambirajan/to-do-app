@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>To-Do App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --text: #eafcf6;
+      --muted: #9bc3b8;
+      --line: rgba(160, 255, 230, 0.16);
+      --glass: rgba(4, 30, 28, 0.66);
+      --danger: #ff8fa0;
+      --ok: #7ff0c0;
+      --wing: linear-gradient(135deg, #0b8f6a 0%, #0b8a95 30%, #2f6fe0 65%, #7c4ddf 100%);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 16px;
+      color: var(--text);
+      background: #031d19;
+    }
+
+    .ic {
+      width: 20px;
+      height: 20px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ---------- animated beetle-wing background ---------- */
+    .bg {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: linear-gradient(135deg, #032a22, #053c3a 35%, #0a2f5c 70%, #2a1a63);
+      background-size: 220% 220%;
+      animation: shimmer 20s ease-in-out infinite;
+    }
+    @keyframes shimmer {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    .orb {
+      position: absolute;
+      width: 46vmax;
+      height: 46vmax;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.42;
+      animation: orbMove 24s ease-in-out infinite alternate;
+    }
+    .o1 { background: #10b981; top: -14%; left: -12%; }
+    .o2 { background: #2563eb; top: 15%; right: -16%; animation-delay: -6s; }
+    .o3 { background: #7c3aed; bottom: -20%; left: 28%; animation-delay: -12s; }
+    .o4 { background: #a3e635; width: 22vmax; height: 22vmax; bottom: 8%; left: -6%; opacity: 0.16; animation-delay: -3s; }
+    @keyframes orbMove {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(6vmax, -4vmax) scale(1.15); }
+    }
+    .float {
+      position: absolute;
+      color: #c9fff0;
+      opacity: 0.14;
+      animation: drift var(--t, 14s) ease-in-out infinite;
+      animation-delay: var(--d, 0s);
+    }
+    @keyframes drift {
+      0%, 100% { transform: translateY(0) rotate(-8deg); }
+      50% { transform: translateY(-30px) rotate(10deg); }
+    }
+
+    /* ---------- layout ---------- */
+    .app {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      gap: 18px;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .sidebar {
+      width: 250px;
+      flex: none;
+      position: sticky;
+      top: 16px;
+      height: calc(100vh - 32px);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px;
+      background: var(--glass);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; font-size: 19px; font-weight: 600; }
+    .logo {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--wing);
+      color: #ffffff;
+      animation: bob 3.5s ease-in-out infinite;
+    }
+    .logo.big { width: 52px; height: 52px; border-radius: 16px; margin-bottom: 14px; }
+    .logo.big .ic { width: 26px; height: 26px; }
+    @keyframes bob {
+      0%, 100% { transform: translateY(0) rotate(0); }
+      50% { transform: translateY(-4px) rotate(-6deg); }
+    }
+    .nav a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 12px;
+      margin-bottom: 6px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 15px;
+      transition: background 0.2s, color 0.2s, transform 0.2s;
+    }
+    .nav a .lbl { flex: 1; }
+    .nav a:hover { color: var(--text); background: rgba(255, 255, 255, 0.07); transform: translateX(3px); }
+    .nav a.active { color: var(--text); background: rgba(255, 255, 255, 0.1); border-color: rgba(120, 190, 255, 0.45); }
+    .count { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+    .spacer { flex: 1; }
+    .me { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; min-width: 0; }
+    .avatar { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--wing); font-weight: 600; font-size: 14px; }
+    .me-name { font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    main { flex: 1; display: flex; justify-content: center; align-items: flex-start; padding: 24px 8px; min-width: 0; }
+    .card {
+      width: 100%;
+      max-width: 680px;
+      padding: 30px;
+      background: var(--glass);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .auth { max-width: 420px; margin-top: 5vh; }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      font-weight: 600;
+      background: linear-gradient(90deg, #5ef2c1, #6fd3ff, #b79cff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    h2 { margin: 0; font-size: 30px; font-weight: 600; }
+    .sub { margin: 0 0 22px; color: var(--muted); }
+    .hello { margin: 0 0 4px; color: var(--muted); font-size: 15px; }
+    label { display: block; margin: 14px 0 6px; font-size: 13px; color: var(--muted); }
+    input[type=text], input[type=email], input[type=password] {
+      width: 100%;
+      padding: 12px 14px;
+      font: inherit;
+      font-size: 15px;
+      color: var(--text);
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input::placeholder { color: rgba(155, 195, 184, 0.65); }
+    input[type=text]:focus, input[type=email]:focus, input[type=password]:focus {
+      border-color: #6fb2ff;
+      box-shadow: 0 0 0 3px rgba(111, 178, 255, 0.2);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 18px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: #ffffff;
+      background: var(--wing);
+      background-size: 160% 160%;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.2s, background-position 0.5s;
+    }
+    .btn:hover { transform: translateY(-2px); background-position: 100% 50%; }
+    .btn:active { transform: translateY(0) scale(0.98); }
+    .btn.full { width: 100%; margin-top: 20px; }
+    .btn.logout { width: 100%; background: transparent; color: var(--muted); border: 1px solid var(--line); }
+    .btn.logout:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.35); }
+    .btn:focus-visible, .icon-btn:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #8fd0ff; outline-offset: 2px; }
+
+    .forgot { margin: 10px 0 0; text-align: right; font-size: 13px; }
+    .switch { margin: 18px 0 0; font-size: 14px; color: var(--muted); }
+    .switch a, .forgot a { color: #8fd0ff; text-decoration: none; }
+    .switch a:hover, .forgot a:hover { text-decoration: underline; }
+    .msg { min-height: 20px; margin: 10px 0 0; font-size: 14px; color: var(--danger); }
+    .msg.ok { color: var(--ok); }
+
+    /* ---------- todo page ---------- */
+    .scribble { display: block; width: 170px; height: 12px; margin: 6px 0 18px; }
+    .scribble path {
+      fill: none;
+      stroke: #6fe3c7;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-dasharray: 320;
+      animation: draw 4s ease-in-out infinite;
+    }
+    @keyframes draw {
+      0% { stroke-dashoffset: 320; }
+      55%, 100% { stroke-dashoffset: 0; }
+    }
+    .progress { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+    .bar { height: 100%; width: 0; border-radius: 999px; background: var(--wing); transition: width 0.6s ease; }
+    .ptext { margin: 8px 0 20px; font-size: 13px; color: var(--muted); }
+    .add-row { display: flex; gap: 10px; }
+    .add-row input { flex: 1; }
+
+    ul { list-style: none; margin: 18px 0 0; padding: 0; }
+    li {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 10px;
+      border-top: 1px solid var(--line);
+      border-radius: 12px;
+      transition: background 0.2s;
+    }
+    li:hover { background: rgba(255, 255, 255, 0.05); }
+    li.enter { animation: pop 0.4s ease both; animation-delay: var(--i, 0s); }
+    @keyframes pop {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    li span { flex: 1; word-break: break-word; font-size: 16px; }
+    li span.done { color: var(--muted); text-decoration: line-through; }
+
+    input[type=checkbox] {
+      appearance: none;
+      -webkit-appearance: none;
+      position: relative;
+      flex: none;
+      width: 24px;
+      height: 24px;
+      margin: 0;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, transform 0.2s;
+    }
+    input[type=checkbox]:hover { transform: scale(1.1); }
+    input[type=checkbox]:checked { background: var(--wing); border-color: transparent; }
+    input[type=checkbox]:checked::after {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: 2px;
+      width: 6px;
+      height: 12px;
+      border: solid #ffffff;
+      border-width: 0 2.5px 2.5px 0;
+      transform: rotate(45deg);
+      animation: tick 0.25s ease;
+    }
+    @keyframes tick {
+      from { transform: rotate(45deg) scale(0); }
+      to { transform: rotate(45deg) scale(1); }
+    }
+
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 36px;
+      height: 36px;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.2s;
+    }
+    .icon-btn:hover { color: var(--danger); border-color: var(--danger); background: rgba(255, 143, 160, 0.1); transform: rotate(-8deg); }
+
+    .empty { margin-top: 28px; text-align: center; color: var(--muted); }
+    .empty .ic { width: 54px; height: 54px; opacity: 0.7; animation: bob 3.5s ease-in-out infinite; }
+    .empty p { margin: 10px 0 0; }
+
+    @media (max-width: 760px) {
+      .app { flex-direction: column; padding: 10px; gap: 10px; }
+      .sidebar { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; }
+      .brand { margin: 0; }
+      .nav { display: flex; gap: 4px; order: 3; width: 100%; }
+      .nav a { margin: 0; flex: 1; justify-content: center; padding: 9px 8px; }
+      .nav a .lbl { flex: none; }
+      .count { display: none; }
+      .spacer { display: none; }
+      .me { margin: 0 0 0 auto; }
+      .btn.logout { width: auto; }
+      .card { padding: 22px 18px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+    <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+  </svg>
+
+  <div class="bg" aria-hidden="true">
+    <span class="orb o1"></span>
+    <span class="orb o2"></span>
+    <span class="orb o3"></span>
+    <span class="orb o4"></span>
+    <svg class="ic float" style="left:6%;top:12%;width:70px;height:70px;--t:15s" ><use href="#i-note"></use></svg>
+    <svg class="ic float" style="left:82%;top:16%;width:86px;height:86px;--t:17s;--d:-4s"><use href="#i-pen"></use></svg>
+    <svg class="ic float" style="left:10%;top:68%;width:80px;height:80px;--t:16s;--d:-8s"><use href="#i-book"></use></svg>
+    <svg class="ic float" style="left:80%;top:70%;width:92px;height:92px;--t:18s;--d:-2s"><use href="#i-dumbbell"></use></svg>
+    <svg class="ic float" style="left:46%;top:6%;width:60px;height:60px;--t:13s;--d:-6s"><use href="#i-clip"></use></svg>
+    <svg class="ic float" style="left:58%;top:82%;width:66px;height:66px;--t:14s;--d:-10s"><use href="#i-note"></use></svg>
+    <svg class="ic float" style="left:30%;top:42%;width:54px;height:54px;--t:19s;--d:-5s"><use href="#i-pen"></use></svg>
+  </div>
+
+  <div class="app">
+
+    <aside class="sidebar" id="sidebar" hidden>
+      <div class="brand">
+        <span class="logo"><svg class="ic"><use href="#i-pen"></use></svg></span>
+        To-Do App
+      </div>
+      <nav class="nav">
+        <a href="#/todos" data-page="todos"><svg class="ic"><use href="#i-book"></use></svg><span class="lbl">All todos</span><span class="count" id="countAll">0</span></a>
+        <a href="#/active" data-page="active"><svg class="ic"><use href="#i-pen"></use></svg><span class="lbl">Active</span><span class="count" id="countActive">0</span></a>
+        <a href="#/completed" data-page="completed"><svg class="ic"><use href="#i-check"></use></svg><span class="lbl">Completed</span><span class="count" id="countDone">0</span></a>
+      </nav>
+      <div class="spacer"></div>
+      <div class="me">
+        <span class="avatar" id="avatar"></span>
+        <span class="me-name" id="userName"></span>
+      </div>
+      <button class="btn logout" id="logoutBtn" type="button"><svg class="ic"><use href="#i-logout"></use></svg>Log out</button>
+    </aside>
+
+    <main>
+
+      <section class="card auth" id="viewLogin" hidden>
+        <span class="logo big"><svg class="ic"><use href="#i-pen"></use></svg></span>
+        <h1>Welcome back</h1>
+        <p class="sub">Log in to see your todos.</p>
+        <form id="loginForm">
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Your password" required>
+          <p class="forgot"><a href="#/forgot">Forgot password?</a></p>
+          <button class="btn full" type="submit">Log in</button>
+        </form>
+        <p class="msg" id="loginMsg" aria-live="polite"></p>
+        <p class="switch">New here? <a href="#/signup">Create an account</a></p>
+      </section>
+
+      <section class="card auth" id="viewSignup" hidden>
+        <span class="logo big"><svg class="ic"><use href="#i-book"></use></svg></span>
+        <h1>Create account</h1>
+        <p class="sub">Sign up to start your own todo list.</p>
+        <form id="signupForm">
+          <label for="signupUsername">Username</label>
+          <input id="signupUsername" type="text" autocomplete="username" placeholder="Choose a username" required>
+          <label for="signupEmail">Email</label>
+          <input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+          <label for="signupPassword">Password</label>
+          <input id="signupPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters" required>
+          <button class="btn full" type="submit">Sign up</button>
+        </form>
+        <p class="msg" id="signupMsg" aria-live="polite"></p>
+        <p class="switch">Already have an account? <a href="#/login">Log in</a></p>
+      </section>
+
+      <section class="card auth" id="viewForgot" hidden>
+        <span class="logo big"><svg class="ic"><use href="#i-note"></use></svg></span>
+        <h1>Forgot password</h1>
+        <p class="sub">Enter your email and we will send a reset link.</p>
+        <form id="forgotForm">
+          <label for="forgotEmail">Email</label>
+          <input id="forgotEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+          <button class="btn full" type="submit">Send reset link</button>
+        </form>
+        <p class="msg" id="forgotMsg" aria-live="polite"></p>
+        <p class="switch"><a href="#/login">Back to log in</a></p>
+      </section>
+
+      <section class="card auth" id="viewReset" hidden>
+        <span class="logo big"><svg class="ic"><use href="#i-clip"></use></svg></span>
+        <h1>Reset password</h1>
+        <p class="sub">Choose a new password.</p>
+        <form id="resetForm">
+          <label for="resetPassword">New password</label>
+          <input id="resetPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters" required>
+          <label for="resetConfirm">Confirm password</label>
+          <input id="resetConfirm" type="password" autocomplete="new-password" placeholder="Type it again" required>
+          <button class="btn full" type="submit">Update password</button>
+        </form>
+        <p class="msg" id="resetMsg" aria-live="polite"></p>
+        <p class="switch"><a href="#/login">Back to log in</a></p>
+      </section>
+
+      <section class="card" id="viewTodos" hidden>
+        <p class="hello" id="greeting"></p>
+        <h2 id="pageTitle">All todos</h2>
+        <svg class="scribble" viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 8 C 20 0, 40 12, 60 6 S 100 0, 120 7 S 170 12, 198 4"/></svg>
+        <div class="progress" aria-hidden="true"><div class="bar" id="bar"></div></div>
+        <p class="ptext" id="progressText"></p>
+        <form class="add-row" id="addForm">
+          <input id="title" type="text" placeholder="Add a new todo..." aria-label="New todo">
+          <button class="btn" type="submit"><svg class="ic"><use href="#i-plus"></use></svg>Add</button>
+        </form>
+        <p class="msg" id="todoMsg" aria-live="polite"></p>
+        <ul id="list"></ul>
+        <div class="empty" id="empty" hidden>
+          <svg class="ic"><use href="#i-book"></use></svg>
+          <p>Nothing here yet.</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const AUTH_PAGES = ['login', 'signup', 'forgot', 'reset'];
+    const TODO_PAGES = ['todos', 'active', 'completed'];
+    const TITLES = { todos: 'All todos', active: 'Active todos', completed: 'Completed todos' };
+    let todos = [];
+    let animateList = true;
+
+    const getToken = () => localStorage.getItem('token');
+    const currentPage = () => location.hash.replace('#/', '').split('/')[0];
+
+    function headers() {
+      return { 'Content-Type': 'application/json', authorization: 'Bearer ' + getToken() };
+    }
+
+    function setMsg(el, text, ok) {
+      el.textContent = text || '';
+      el.className = 'msg' + (ok ? ' ok' : '');
+    }
+
+    async function postJson(url, body) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, data };
+    }
+
+    async function route() {
+      const page = currentPage();
+
+      if (page === 'reset' && getToken()) localStorage.removeItem('token');
+      const authed = !!getToken();
+
+      if (!authed && !AUTH_PAGES.includes(page)) { location.hash = '#/login'; return; }
+      if (authed && !TODO_PAGES.includes(page)) { location.hash = '#/todos'; return; }
+
+      $('sidebar').hidden = !authed;
+      $('viewLogin').hidden = page !== 'login';
+      $('viewSignup').hidden = page !== 'signup';
+      $('viewForgot').hidden = page !== 'forgot';
+      $('viewReset').hidden = page !== 'reset';
+      $('viewTodos').hidden = !TODO_PAGES.includes(page);
+
+      document.querySelectorAll('.nav a').forEach((a) => {
+        a.classList.toggle('active', a.dataset.page === page);
+      });
+
+      if (TODO_PAGES.includes(page)) {
+        $('pageTitle').textContent = TITLES[page];
+        if (!$('userName').textContent) loadMe();
+        animateList = true;
+        await loadTodos();
+      }
+    }
+
+    async function loadMe() {
+      const res = await fetch('/me', { headers: headers() });
+      if (res.status === 401) { logout(); return; }
+      if (!res.ok) return;
+      const me = await res.json();
+      const name = me.username || me.email;
+      $('userName').textContent = name;
+      $('avatar').textContent = name.charAt(0).toUpperCase();
+      $('greeting').textContent = 'Hi, ' + name;
+    }
+
+    async function loadTodos() {
+      const res = await fetch('/todos', { headers: headers() });
+      if (res.status === 401) { logout(); return; }
+      if (!res.ok) return;
+      todos = await res.json();
+      render();
+    }
+
+    function render() {
+      const page = currentPage();
+      const doneCount = todos.filter((t) => t.done).length;
+      const percent = todos.length ? Math.round((doneCount / todos.length) * 100) : 0;
+
+      $('countAll').textContent = todos.length;
+      $('countActive').textContent = todos.length - doneCount;
+      $('countDone').textContent = doneCount;
+      $('bar').style.width = percent + '%';
+      $('progressText').textContent = todos.length
+        ? doneCount + ' of ' + todos.length + ' done'
+        : 'No todos yet. Add your first one!';
+
+      const shown = todos.filter((t) => {
+        if (page === 'active') return !t.done;
+        if (page === 'completed') return t.done;
+        return true;
+      });
+
+      const list = $('list');
+      list.innerHTML = '';
+      $('empty').hidden = shown.length > 0;
+
+      shown.forEach((t, i) => {
+        const li = document.createElement('li');
+        if (animateList) {
+          li.className = 'enter';
+          li.style.setProperty('--i', i * 0.05 + 's');
+        }
+
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = t.done;
+        box.setAttribute('aria-label', 'Mark as done');
+        box.onchange = () => toggleTodo(t._id, box.checked);
+
+        const text = document.createElement('span');
+        text.textContent = t.title;
+        if (t.done) text.className = 'done';
+
+        const del = document.createElement('button');
+        del.className = 'icon-btn';
+        del.type = 'button';
+        del.title = 'Delete';
+        del.setAttribute('aria-label', 'Delete todo');
+        del.innerHTML = '<svg class="ic"><use href="#i-trash"></use></svg>';
+        del.onclick = () => deleteTodo(t._id);
+
+        li.append(box, text, del);
+        list.append(li);
+      });
+
+      animateList = false;
+    }
+
+    async function toggleTodo(id, done) {
+      await fetch('/todos/' + id, { method: 'PUT', headers: headers(), body: JSON.stringify({ done }) });
+      loadTodos();
+    }
+
+    async function deleteTodo(id) {
+      await fetch('/todos/' + id, { method: 'DELETE', headers: headers() });
+      loadTodos();
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      todos = [];
+      $('userName').textContent = '';
+      $('avatar').textContent = '';
+      $('greeting').textContent = '';
+      location.hash = '#/login';
+    }
+
+    $('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const r = await postJson('/login', {
+        email: $('loginEmail').value,
+        password: $('loginPassword').value,
+      });
+      if (!r.ok) { setMsg($('loginMsg'), r.data.error || 'Login failed'); return; }
+      localStorage.setItem('token', r.data.token);
+      $('loginForm').reset();
+      setMsg($('loginMsg'), '');
+      location.hash = '#/todos';
+    });
+
+    $('signupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const r = await postJson('/signup', {
+        username: $('signupUsername').value,
+        email: $('signupEmail').value,
+        password: $('signupPassword').value,
+      });
+      if (!r.ok) { setMsg($('signupMsg'), r.data.error || 'Signup failed'); return; }
+      $('signupForm').reset();
+      setMsg($('signupMsg'), '');
+      setMsg($('loginMsg'), 'Account created. Please log in.', true);
+      location.hash = '#/login';
+    });
+
+    $('forgotForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const r = await postJson('/forgot-password', { email: $('forgotEmail').value });
+      setMsg($('forgotMsg'), r.data.message || r.data.error || 'Something went wrong', r.ok);
+    });
+
+    $('resetForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if ($('resetPassword').value !== $('resetConfirm').value) {
+        setMsg($('resetMsg'), 'Passwords do not match');
+        return;
+      }
+      const token = location.hash.split('/')[2] || '';
+      const r = await postJson('/reset-password', { token, password: $('resetPassword').value });
+      if (!r.ok) { setMsg($('resetMsg'), r.data.error || 'Reset failed'); return; }
+      $('resetForm').reset();
+      setMsg($('resetMsg'), '');
+      setMsg($('loginMsg'), r.data.message, true);
+      location.hash = '#/login';
+    });
+
+    $('addForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = $('title');
+      const res = await fetch('/todos', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({ title: input.value }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setMsg($('todoMsg'), data.error || 'Could not add todo'); return; }
+      input.value = '';
+      setMsg($('todoMsg'), '');
+      animateList = true;
+      loadTodos();
+    });
+
+    $('logoutBtn').addEventListener('click', logout);
+    window.addEventListener('hashchange', route);
+    route();
+  </script>
+</body>
+</html>
